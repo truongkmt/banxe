@@ -1,0 +1,1688 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Quản Lý Pháp Khí & Đồ Dùng Đạo Tràng</title>
+    <!-- Tải Tailwind CSS -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <!-- Tải Font Inter & Noto Serif cho nét trang nhã, thanh tịnh -->
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&family=Noto+Serif:ital,wght@0,500;0,600;0,700;1,400&display=swap" rel="stylesheet">
+    <!-- Tải Lucide Icons -->
+    <script src="https://unpkg.com/lucide@latest"></script>
+    <script>
+        tailwind.config = {
+            theme: {
+                extend: {
+                    fontFamily: {
+                        sans: ['Inter', 'sans-serif'],
+                        serif: ['Noto Serif', 'serif'],
+                    },
+                    colors: {
+                        zen: {
+                            cream: '#FAF6F0',      // Nền kem nhẹ thanh tịnh
+                            sand: '#F2EAE0',       // Nền thẻ phụ
+                            border: '#E2D6C5',     // Viền ấm áp
+                            brown: '#4A3525',      // Nâu trầm chủ đạo
+                            darkBrown: '#2E1F14',  // Nâu đậm tiêu đề
+                            gold: '#B8860B',       // Vàng ấm điểm nhấn
+                            goldLight: '#FDF8E8',  // Nền vàng nhạt
+                            muted: '#7A6855',      // Chữ phụ nâu xám
+                        }
+                    }
+                }
+            }
+        }
+    </script>
+</head>
+<body class="bg-zen-cream text-zen-brown font-sans antialiased min-h-screen flex flex-col">
+
+    <!-- Thông báo nổi (Toast Notification thay cho alert) -->
+    <div id="toast-container" class="fixed bottom-5 right-5 z-50 flex flex-col gap-2 pointer-events-none"></div>
+
+    <!-- Header Trang Nhã -->
+    <header class="bg-zen-brown text-zen-cream shadow-md border-b-4 border-zen-gold">
+        <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-5">
+            <div class="flex flex-col md:flex-row md:items-center md:justify-between gap-4">
+                <div class="flex items-center gap-3.5">
+                    <!-- Biểu tượng Hoa Sen / Pháp Luân SVG tinh tế -->
+                    <div class="w-12 h-12 rounded-2xl bg-zen-gold/20 border border-zen-gold/50 flex items-center justify-center shrink-0 text-amber-300">
+                        <svg xmlns="http://www.w3.org/2000/svg" class="w-7 h-7" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round">
+                            <path d="M12 2C9.5 6 8 9.5 8 13a4 4 0 0 0 8 0c0-3.5-1.5-7-4-11Z"/>
+                            <path d="M12 17c-4.5 0-8-2.5-9-6 3.5-.5 6.5 1 9 6Z"/>
+                            <path d="M12 17c4.5 0 8-2.5 9-6-3.5-.5-6.5 1-9 6Z"/>
+                            <path d="M5 19c2.5 1.5 5 2 7 2s4.5-.5 7-2"/>
+                        </svg>
+                    </div>
+                    <div>
+                        <p class="text-xs uppercase tracking-widest text-amber-300/90 font-medium">Ban Hộ Tự & Hành Đường</p>
+                        <h1 class="font-serif text-xl sm:text-2xl font-bold text-white tracking-wide">
+                            Sổ Quản Lý Pháp Khí & Đồ Dùng Đạo Tràng
+                        </h1>
+                        <!-- Huy hiệu trạng thái tự động đồng bộ Google Sheet -->
+                        <div class="mt-1.5 flex flex-wrap items-center gap-2">
+                            <button onclick="openSheetSettingsModal()" id="sync-status-badge" class="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-xs font-medium bg-zen-darkBrown/80 text-amber-200/90 border border-amber-500/30 hover:border-amber-400 transition cursor-pointer" title="Nhấn để cấu hình tự động lưu Google Sheet">
+                                <span id="sync-dot" class="w-2 h-2 rounded-full bg-stone-400"></span>
+                                <span id="sync-status-text">Chưa kết nối Google Sheet (Nhấn để cài đặt)</span>
+                            </button>
+                            <button onclick="syncFromGoogleSheet(true)" id="btn-manual-refresh" class="hidden inline-flex items-center gap-1 px-2 py-1 rounded-full text-xs bg-zen-darkBrown/60 hover:bg-zen-darkBrown text-amber-200 border border-amber-500/20 transition cursor-pointer" title="Tải lại dữ liệu mới nhất từ Google Sheet">
+                                <i data-lucide="refresh-cw" class="w-3 h-3"></i>
+                                <span>Làm mới</span>
+                            </button>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Các nút hành động chính trên Header -->
+                <div class="flex flex-wrap items-center gap-2.5">
+                    <button onclick="openSheetSettingsModal()" class="inline-flex items-center gap-2 px-3.5 py-2.5 rounded-xl bg-emerald-800/90 hover:bg-emerald-700 text-white border border-emerald-500/40 text-sm font-medium shadow-xs transition cursor-pointer">
+                        <i data-lucide="cloud-cog" class="w-4 h-4 text-emerald-200"></i>
+                        <span>Cài đặt Google Sheet</span>
+                    </button>
+                    <button onclick="exportToCSV()" class="inline-flex items-center gap-2 px-3.5 py-2.5 rounded-xl bg-zen-darkBrown/70 hover:bg-zen-darkBrown text-amber-100 border border-amber-500/30 text-sm font-medium transition cursor-pointer">
+                        <i data-lucide="file-spreadsheet" class="w-4 h-4 text-amber-400"></i>
+                        <span>Xuất CSV</span>
+                    </button>
+                    <button onclick="openConfirmResetModal()" class="inline-flex items-center gap-2 px-3.5 py-2.5 rounded-xl bg-zen-darkBrown/70 hover:bg-zen-darkBrown text-amber-100 border border-amber-500/30 text-sm font-medium transition cursor-pointer" title="Khôi phục danh sách mẫu ban đầu">
+                        <i data-lucide="rotate-ccw" class="w-4 h-4 text-amber-400"></i>
+                        <span class="hidden sm:inline">Dữ liệu mẫu</span>
+                    </button>
+                    <button onclick="openItemModal()" class="inline-flex items-center gap-2 px-4 py-2.5 rounded-xl bg-zen-gold hover:bg-amber-600 text-white font-semibold text-sm shadow-sm transition cursor-pointer">
+                        <i data-lucide="plus-circle" class="w-4 h-4"></i>
+                        <span>Thêm Pháp Khí / Mượn Đồ</span>
+                    </button>
+                </div>
+            </div>
+        </div>
+    </header>
+
+    <!-- Nội dung chính -->
+    <main class="flex-grow max-w-7xl w-full mx-auto px-4 sm:px-6 lg:px-8 py-6 sm:py-8 space-y-6">
+
+        <!-- 1. Bảng Thống Kê Tổng Quan (Dashboard Cards) -->
+        <section aria-label="Thống kê tổng quan" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
+            <!-- Card 1: Tổng số lượng -->
+            <div class="bg-white rounded-2xl p-5 border border-zen-border shadow-sm flex items-center justify-between">
+                <div>
+                    <p class="text-sm font-medium text-zen-muted">Tổng Pháp Khí / Đồ Dùng</p>
+                    <div class="mt-1 flex items-baseline gap-2">
+                        <span id="stat-total-qty" class="text-2xl sm:text-3xl font-bold text-zen-darkBrown font-serif">0</span>
+                        <span id="stat-total-items" class="text-xs text-zen-muted">(0 đầu mục)</span>
+                    </div>
+                </div>
+                <div class="w-12 h-12 rounded-2xl bg-zen-sand flex items-center justify-center text-zen-brown">
+                    <i data-lucide="layers" class="w-6 h-6"></i>
+                </div>
+            </div>
+
+            <!-- Card 2: Đang mượn -->
+            <div class="bg-white rounded-2xl p-5 border border-zen-border shadow-sm flex items-center justify-between">
+                <div>
+                    <p class="text-sm font-medium text-zen-muted">Đang Mượn Sử Dụng</p>
+                    <div class="mt-1 flex items-baseline gap-2">
+                        <span id="stat-borrowed-qty" class="text-2xl sm:text-3xl font-bold text-amber-700 font-serif">0</span>
+                        <span id="stat-borrowed-count" class="text-xs text-amber-700/80">(0 lượt)</span>
+                    </div>
+                </div>
+                <div class="w-12 h-12 rounded-2xl bg-amber-50 border border-amber-200/60 flex items-center justify-center text-amber-700">
+                    <i data-lucide="hand-helping" class="w-6 h-6"></i>
+                </div>
+            </div>
+
+            <!-- Card 3: Đã trả / Sẵn sàng -->
+            <div class="bg-white rounded-2xl p-5 border border-zen-border shadow-sm flex items-center justify-between">
+                <div>
+                    <p class="text-sm font-medium text-zen-muted">Sẵn Sàng / Đã Trả</p>
+                    <div class="mt-1 flex items-baseline gap-2">
+                        <span id="stat-ready-qty" class="text-2xl sm:text-3xl font-bold text-emerald-700 font-serif">0</span>
+                        <span id="stat-ready-count" class="text-xs text-emerald-700/80">(0 mục)</span>
+                    </div>
+                </div>
+                <div class="w-12 h-12 rounded-2xl bg-emerald-50 border border-emerald-200/60 flex items-center justify-center text-emerald-700">
+                    <i data-lucide="check-circle-2" class="w-6 h-6"></i>
+                </div>
+            </div>
+
+            <!-- Card 4: Hỏng / Cần sửa chữa -->
+            <div class="bg-white rounded-2xl p-5 border border-zen-border shadow-sm flex items-center justify-between">
+                <div>
+                    <p class="text-sm font-medium text-zen-muted">Cần Kiểm Tra / Tu Sửa</p>
+                    <div class="mt-1 flex items-baseline gap-2">
+                        <span id="stat-damaged-qty" class="text-2xl sm:text-3xl font-bold text-rose-700 font-serif">0</span>
+                        <span id="stat-damaged-count" class="text-xs text-rose-700/80">(0 mục)</span>
+                    </div>
+                </div>
+                <div class="w-12 h-12 rounded-2xl bg-rose-50 border border-rose-200/60 flex items-center justify-center text-rose-700">
+                    <i data-lucide="wrench" class="w-6 h-6"></i>
+                </div>
+            </div>
+        </section>
+
+        <!-- 2. Bộ Lọc & Tìm Kiếm -->
+        <section class="bg-white rounded-2xl p-4 sm:p-5 border border-zen-border shadow-sm space-y-4">
+            <!-- Thanh lọc nhanh theo Trạng thái mượn / trả & Người phụ trách -->
+            <div class="flex flex-col lg:flex-row lg:items-center lg:justify-between gap-3 pb-3.5 border-b border-zen-border/70">
+                <div class="flex flex-wrap items-center gap-2">
+                    <span class="text-xs font-semibold uppercase tracking-wider text-zen-muted mr-1">Lọc nhanh mượn / trả:</span>
+                    <button type="button" data-quick-borrow="ALL" onclick="setQuickBorrowFilter('ALL')" class="quick-borrow-btn px-3 py-1.5 rounded-xl text-xs font-semibold bg-zen-brown text-white shadow-xs transition cursor-pointer">
+                        Tất cả
+                    </button>
+                    <button type="button" data-quick-borrow="Đang mượn" onclick="setQuickBorrowFilter('Đang mượn')" class="quick-borrow-btn px-3 py-1.5 rounded-xl text-xs font-semibold bg-zen-sand hover:bg-amber-100 text-amber-900 border border-zen-border transition cursor-pointer">
+                        Đang mượn
+                    </button>
+                    <button type="button" data-quick-borrow="Đã trả" onclick="setQuickBorrowFilter('Đã trả')" class="quick-borrow-btn px-3 py-1.5 rounded-xl text-xs font-semibold bg-zen-sand hover:bg-emerald-100 text-emerald-900 border border-zen-border transition cursor-pointer">
+                        Đã trả
+                    </button>
+                </div>
+
+                <!-- Chọn nhanh Người phụ trách (tự động tổng hợp từ dữ liệu) -->
+                <div class="flex flex-col sm:flex-row sm:items-center gap-2">
+                    <label for="quick-filter-person" class="text-xs font-semibold uppercase tracking-wider text-zen-muted whitespace-nowrap">
+                        Người phụ trách:
+                    </label>
+                    <select id="quick-filter-person" onchange="renderTable()" class="px-3.5 py-2 rounded-xl bg-zen-cream/80 border border-zen-border text-xs sm:text-sm font-medium text-zen-darkBrown focus:outline-none focus:ring-2 focus:ring-zen-gold/50 focus:border-zen-gold transition cursor-pointer min-w-[220px]">
+                        <option value="ALL">Tất cả người phụ trách</option>
+                    </select>
+                </div>
+            </div>
+
+            <div class="grid grid-cols-1 md:grid-cols-12 gap-3.5 items-end">
+                <!-- Ô tìm kiếm -->
+                <div class="md:col-span-5">
+                    <label for="search-input" class="block text-xs font-semibold uppercase tracking-wider text-zen-muted mb-1.5">Tìm kiếm vật phẩm hoặc người phụ trách</label>
+                    <div class="relative">
+                        <i data-lucide="search" class="w-4 h-4 text-zen-muted absolute left-3.5 top-1/2 -translate-y-1/2"></i>
+                        <input type="text" id="search-input" oninput="renderTable()" placeholder="Nhập tên pháp khí (Chuông, Mõ...) hoặc tên Phật tử..." class="w-full pl-10 pr-4 py-2.5 rounded-xl bg-zen-cream/60 border border-zen-border text-sm text-zen-darkBrown placeholder-zen-muted/70 focus:outline-none focus:ring-2 focus:ring-zen-gold/50 focus:border-zen-gold transition">
+                    </div>
+                </div>
+
+                <!-- Lọc trạng thái mượn/trả -->
+                <div class="md:col-span-3">
+                    <label for="filter-borrow" class="block text-xs font-semibold uppercase tracking-wider text-zen-muted mb-1.5">Trạng thái mượn / trả</label>
+                    <select id="filter-borrow" onchange="syncBorrowFilterFromSelect()" class="w-full px-3.5 py-2.5 rounded-xl bg-zen-cream/60 border border-zen-border text-sm text-zen-darkBrown focus:outline-none focus:ring-2 focus:ring-zen-gold/50 focus:border-zen-gold transition cursor-pointer">
+                        <option value="ALL">Tất cả trạng thái</option>
+                        <option value="Đang mượn">Đang mượn</option>
+                        <option value="Đã trả">Đã trả</option>
+                        <option value="Sẵn sàng tại kho">Sẵn sàng tại kho</option>
+                    </select>
+                </div>
+
+                <!-- Lọc tình trạng đồ dùng -->
+                <div class="md:col-span-3">
+                    <label for="filter-condition" class="block text-xs font-semibold uppercase tracking-wider text-zen-muted mb-1.5">Trạng thái tốt / hỏng</label>
+                    <select id="filter-condition" onchange="renderTable()" class="w-full px-3.5 py-2.5 rounded-xl bg-zen-cream/60 border border-zen-border text-sm text-zen-darkBrown focus:outline-none focus:ring-2 focus:ring-zen-gold/50 focus:border-zen-gold transition cursor-pointer">
+                        <option value="ALL">Tất cả tình trạng</option>
+                        <option value="Tốt">Tốt</option>
+                        <option value="Cần bảo trì">Cần bảo trì</option>
+                        <option value="Hỏng">Hỏng</option>
+                    </select>
+                </div>
+
+                <!-- Nút xóa bộ lọc -->
+                <div class="md:col-span-1">
+                    <button type="button" onclick="resetFilters()" class="w-full py-2.5 px-3 rounded-xl bg-zen-sand hover:bg-zen-border/60 text-zen-brown text-sm font-medium transition flex items-center justify-center gap-1 cursor-pointer" title="Đặt lại tất cả bộ lọc">
+                        <i data-lucide="filter-x" class="w-4 h-4"></i>
+                        <span class="md:hidden">Đặt lại lọc</span>
+                    </button>
+                </div>
+            </div>
+        </section>
+
+        <!-- 3. Danh Sách Đồ Dùng & Pháp Khí -->
+        <section class="bg-white rounded-2xl border border-zen-border shadow-sm overflow-hidden">
+            <div class="px-5 py-4 border-b border-zen-border bg-zen-sand/40 flex flex-wrap items-center justify-between gap-2">
+                <div class="flex items-center gap-2">
+                    <i data-lucide="scroll-text" class="w-5 h-5 text-zen-gold"></i>
+                    <h2 class="font-serif font-bold text-base sm:text-lg text-zen-darkBrown">Danh Sách Theo Dõi Chi Tiết</h2>
+                </div>
+                <span id="result-count" class="text-xs font-medium px-3 py-1 rounded-full bg-zen-cream border border-zen-border text-zen-muted">
+                    Hiển thị 0 mục
+                </span>
+            </div>
+
+            <!-- Bảng hiển thị trên Desktop & Tablet -->
+            <div class="hidden lg:block overflow-x-auto">
+                <table class="w-full text-left border-collapse">
+                    <thead>
+                        <tr class="bg-zen-cream/80 border-b border-zen-border text-xs font-semibold uppercase tracking-wider text-zen-muted">
+                            <th class="py-3.5 px-4">Pháp Khí / Đồ Dùng</th>
+                            <th class="py-3.5 px-3 text-center">SL</th>
+                            <th class="py-3.5 px-4">Người Phụ Trách</th>
+                            <th class="py-3.5 px-4">Thời Gian Mượn / Trả</th>
+                            <th class="py-3.5 px-4">Trạng Thái</th>
+                            <th class="py-3.5 px-4">Tình Trạng</th>
+                            <th class="py-3.5 px-4">Ghi Chú</th>
+                            <th class="py-3.5 px-4 text-right">Thao Tác</th>
+                        </tr>
+                    </thead>
+                    <tbody id="table-body" class="divide-y divide-zen-border/60 text-sm">
+                        <!-- Dữ liệu được render bởi JS -->
+                    </tbody>
+                </table>
+            </div>
+
+            <!-- Danh sách dạng thẻ (Cards) tối ưu cho Mobile & Màn hình nhỏ -->
+            <div id="mobile-cards-container" class="lg:hidden divide-y divide-zen-border">
+                <!-- Dữ liệu được render bởi JS -->
+            </div>
+
+            <!-- Trạng thái trống khi không tìm thấy kết quả -->
+            <div id="empty-state" class="hidden py-12 px-4 text-center">
+                <div class="w-16 h-16 rounded-full bg-zen-sand mx-auto flex items-center justify-center text-zen-muted mb-3">
+                    <i data-lucide="inbox" class="w-8 h-8"></i>
+                </div>
+                <h3 class="font-serif font-semibold text-lg text-zen-darkBrown">Không tìm thấy vật phẩm phù hợp</h3>
+                <p class="text-sm text-zen-muted mt-1 max-w-md mx-auto">Thử thay đổi từ khóa tìm kiếm, đặt lại bộ lọc hoặc thêm mới đồ dùng cho đạo tràng.</p>
+                <button onclick="resetFilters()" class="mt-4 inline-flex items-center gap-2 px-4 py-2 rounded-xl bg-zen-sand hover:bg-zen-border text-zen-brown text-sm font-medium transition cursor-pointer">
+                    <i data-lucide="rotate-ccw" class="w-4 h-4"></i>
+                    <span>Hiển thị tất cả</span>
+                </button>
+            </div>
+        </section>
+    </main>
+
+    <!-- Footer -->
+    <footer class="bg-zen-sand/60 border-t border-zen-border py-4 mt-8">
+        <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 flex flex-col sm:flex-row items-center justify-between gap-2 text-xs text-zen-muted">
+            <p>Hệ thống quản lý nội bộ Đạo Tràng • Dữ liệu được lưu tự động trên trình duyệt.</p>
+            <p class="font-serif italic text-zen-brown">"Giữ gìn pháp khí trang nghiêm, hộ trì Tam Bảo thanh tịnh"</p>
+        </div>
+    </footer>
+
+    <!-- ===================================================================== -->
+    <!-- MODAL THÊM MỚI / CHỈNH SỬA ĐỒ DÙNG                                    -->
+    <!-- ===================================================================== -->
+    <div id="item-modal" class="fixed inset-0 z-40 hidden items-center justify-center p-4 bg-zen-darkBrown/60 backdrop-blur-xs overflow-y-auto">
+        <div class="bg-white rounded-2xl border border-zen-border shadow-xl w-full max-w-xl overflow-hidden my-auto animate-fade-in">
+            <!-- Modal Header -->
+            <div class="bg-zen-brown text-white px-6 py-4 flex items-center justify-between border-b-2 border-zen-gold">
+                <div class="flex items-center gap-2.5">
+                    <i data-lucide="book-open-check" class="w-5 h-5 text-amber-300"></i>
+                    <h3 id="modal-title" class="font-serif font-bold text-lg">Thêm Pháp Khí / Đồ Dùng</h3>
+                </div>
+                <button onclick="closeItemModal()" class="p-1.5 rounded-lg text-amber-200 hover:text-white hover:bg-white/10 transition cursor-pointer">
+                    <i data-lucide="x" class="w-5 h-5"></i>
+                </button>
+            </div>
+
+            <!-- Modal Form -->
+            <form id="item-form" onsubmit="handleFormSubmit(event)" class="p-6 space-y-4">
+                <input type="hidden" id="item-id">
+
+                <!-- Tên đồ dùng (hỗ trợ datalist chọn nhanh hoặc nhập mới) -->
+                <div>
+                    <label for="item-name" class="block text-sm font-semibold text-zen-darkBrown mb-1">
+                        Tên đồ dùng / pháp khí <span class="text-rose-600">*</span>
+                    </label>
+                    <input type="text" id="item-name" list="preset-items" required placeholder="Chọn từ danh sách hoặc nhập tên mới..." class="w-full px-3.5 py-2.5 rounded-xl bg-zen-cream/50 border border-zen-border text-sm text-zen-darkBrown focus:outline-none focus:ring-2 focus:ring-zen-gold/50 focus:border-zen-gold">
+                    <datalist id="preset-items">
+                        <option value="Cờ dẫn đường">
+                        <option value="Biển xe">
+                        <option value="Chuông">
+                        <option value="Mõ">
+                        <option value="Khánh">
+                        <option value="Trống Bát Nhã">
+                        <option value="Tang / Chuông gia trì">
+                        <option value="Bàn thờ di động">
+                        <option value="Áo tràng dự phòng">
+                        <option value="Loa cầm tay / Micro">
+                    </datalist>
+                    <!-- Nút chọn nhanh phổ biến -->
+                    <div class="mt-2 flex flex-wrap gap-1.5">
+                        <span class="text-xs text-zen-muted py-1">Chọn nhanh:</span>
+                        <button type="button" onclick="setQuickName('Cờ dẫn đường')" class="text-xs px-2.5 py-1 rounded-lg bg-zen-sand hover:bg-zen-border text-zen-brown transition cursor-pointer">Cờ dẫn đường</button>
+                        <button type="button" onclick="setQuickName('Biển xe')" class="text-xs px-2.5 py-1 rounded-lg bg-zen-sand hover:bg-zen-border text-zen-brown transition cursor-pointer">Biển xe</button>
+                        <button type="button" onclick="setQuickName('Chuông')" class="text-xs px-2.5 py-1 rounded-lg bg-zen-sand hover:bg-zen-border text-zen-brown transition cursor-pointer">Chuông</button>
+                        <button type="button" onclick="setQuickName('Mõ')" class="text-xs px-2.5 py-1 rounded-lg bg-zen-sand hover:bg-zen-border text-zen-brown transition cursor-pointer">Mõ</button>
+                        <button type="button" onclick="setQuickName('Khánh')" class="text-xs px-2.5 py-1 rounded-lg bg-zen-sand hover:bg-zen-border text-zen-brown transition cursor-pointer">Khánh</button>
+                    </div>
+                </div>
+
+                <!-- Số lượng & Người phụ trách -->
+                <div class="grid grid-cols-1 sm:grid-cols-3 gap-4">
+                    <div>
+                        <label for="item-qty" class="block text-sm font-semibold text-zen-darkBrown mb-1">
+                            Số lượng <span class="text-rose-600">*</span>
+                        </label>
+                        <input type="number" id="item-qty" min="1" step="1" value="1" required class="w-full px-3.5 py-2.5 rounded-xl bg-zen-cream/50 border border-zen-border text-sm text-zen-darkBrown focus:outline-none focus:ring-2 focus:ring-zen-gold/50 focus:border-zen-gold">
+                    </div>
+                    <div class="sm:col-span-2">
+                        <label for="item-person" class="block text-sm font-semibold text-zen-darkBrown mb-1">
+                            Người / Ban phụ trách <span class="text-rose-600">*</span>
+                        </label>
+                        <input type="text" id="item-person" required placeholder="VD: Phật tử Minh Tâm / Ban Nghi Lễ" class="w-full px-3.5 py-2.5 rounded-xl bg-zen-cream/50 border border-zen-border text-sm text-zen-darkBrown focus:outline-none focus:ring-2 focus:ring-zen-gold/50 focus:border-zen-gold">
+                    </div>
+                </div>
+
+                <!-- Ngày mượn & Ngày trả -->
+                <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                    <div>
+                        <label for="item-borrow-date" class="block text-sm font-semibold text-zen-darkBrown mb-1">
+                            Ngày mượn / Bàn giao <span class="text-rose-600">*</span>
+                        </label>
+                        <input type="date" id="item-borrow-date" required class="w-full px-3.5 py-2.5 rounded-xl bg-zen-cream/50 border border-zen-border text-sm text-zen-darkBrown focus:outline-none focus:ring-2 focus:ring-zen-gold/50 focus:border-zen-gold">
+                    </div>
+                    <div>
+                        <label for="item-return-date" class="block text-sm font-semibold text-zen-darkBrown mb-1">
+                            Ngày trả <span class="text-xs font-normal text-zen-muted">(Để trống nếu chưa trả)</span>
+                        </label>
+                        <input type="date" id="item-return-date" class="w-full px-3.5 py-2.5 rounded-xl bg-zen-cream/50 border border-zen-border text-sm text-zen-darkBrown focus:outline-none focus:ring-2 focus:ring-zen-gold/50 focus:border-zen-gold">
+                    </div>
+                </div>
+
+                <!-- Trạng thái mượn/trả & Tình trạng đồ dùng -->
+                <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                    <div>
+                        <label for="item-borrow-status" class="block text-sm font-semibold text-zen-darkBrown mb-1">
+                            Trạng thái mượn / trả
+                        </label>
+                        <select id="item-borrow-status" onchange="handleStatusChange()" class="w-full px-3.5 py-2.5 rounded-xl bg-zen-cream/50 border border-zen-border text-sm text-zen-darkBrown focus:outline-none focus:ring-2 focus:ring-zen-gold/50 focus:border-zen-gold cursor-pointer">
+                            <option value="Đang mượn">Đang mượn</option>
+                            <option value="Đã trả">Đã trả</option>
+                            <option value="Sẵn sàng tại kho">Sẵn sàng tại kho</option>
+                        </select>
+                    </div>
+                    <div>
+                        <label for="item-condition" class="block text-sm font-semibold text-zen-darkBrown mb-1">
+                            Trạng thái tốt / hỏng
+                        </label>
+                        <select id="item-condition" class="w-full px-3.5 py-2.5 rounded-xl bg-zen-cream/50 border border-zen-border text-sm text-zen-darkBrown focus:outline-none focus:ring-2 focus:ring-zen-gold/50 focus:border-zen-gold cursor-pointer">
+                            <option value="Tốt">Tốt</option>
+                            <option value="Cần bảo trì">Cần bảo trì</option>
+                            <option value="Hỏng">Hỏng</option>
+                        </select>
+                    </div>
+                </div>
+
+                <!-- Ghi chú -->
+                <div>
+                    <label for="item-notes" class="block text-sm font-semibold text-zen-darkBrown mb-1">
+                        Ghi chú chi tiết
+                    </label>
+                    <textarea id="item-notes" rows="2" placeholder="VD: Dùng cho lễ Phật Đản, bảo quản trong hộp gỗ, cần thay dùi mõ..." class="w-full px-3.5 py-2.5 rounded-xl bg-zen-cream/50 border border-zen-border text-sm text-zen-darkBrown focus:outline-none focus:ring-2 focus:ring-zen-gold/50 focus:border-zen-gold"></textarea>
+                </div>
+
+                <!-- Nút hành động trong Modal -->
+                <div class="pt-3 border-t border-zen-border flex items-center justify-end gap-3">
+                    <button type="button" onclick="closeItemModal()" class="px-4 py-2.5 rounded-xl bg-zen-sand hover:bg-zen-border text-zen-brown text-sm font-medium transition cursor-pointer">
+                        Hủy bỏ
+                    </button>
+                    <button type="submit" class="px-5 py-2.5 rounded-xl bg-zen-gold hover:bg-amber-600 text-white text-sm font-semibold shadow-sm transition flex items-center gap-2 cursor-pointer">
+                        <i data-lucide="save" class="w-4 h-4"></i>
+                        <span>Lưu Thông Tin</span>
+                    </button>
+                </div>
+            </form>
+        </div>
+    </div>
+
+    <!-- ===================================================================== -->
+    <!-- MODAL XÁC NHẬN XÓA / KHÔI PHỤC DỮ LIỆU (Thay thế confirm())          -->
+    <!-- ===================================================================== -->
+    <div id="confirm-modal" class="fixed inset-0 z-50 hidden items-center justify-center p-4 bg-zen-darkBrown/60 backdrop-blur-xs">
+        <div class="bg-white rounded-2xl border border-zen-border shadow-xl w-full max-w-md p-6">
+            <div class="flex items-start gap-4">
+                <div id="confirm-icon-wrap" class="w-11 h-11 rounded-full bg-rose-100 text-rose-700 flex items-center justify-center shrink-0">
+                    <i data-lucide="alert-triangle" class="w-6 h-6"></i>
+                </div>
+                <div>
+                    <h3 id="confirm-title" class="font-serif font-bold text-lg text-zen-darkBrown">Xác nhận thao tác</h3>
+                    <p id="confirm-message" class="text-sm text-zen-muted mt-1.5 leading-relaxed">Bạn có chắc chắn muốn thực hiện thao tác này?</p>
+                </div>
+            </div>
+            <div class="mt-6 flex items-center justify-end gap-3">
+                <button onclick="closeConfirmModal()" class="px-4 py-2 rounded-xl bg-zen-sand hover:bg-zen-border text-zen-brown text-sm font-medium transition cursor-pointer">
+                    Quay lại
+                </button>
+                <button id="confirm-action-btn" class="px-4 py-2 rounded-xl bg-rose-600 hover:bg-rose-700 text-white text-sm font-semibold shadow-sm transition cursor-pointer">
+                    Xác nhận
+                </button>
+            </div>
+        </div>
+    </div>
+
+    <!-- ===================================================================== -->
+    <!-- MODAL CẤU HÌNH TỰ ĐỘNG ĐỒNG BỘ GOOGLE SHEETS (2 CHIỀU)                -->
+    <!-- ===================================================================== -->
+    <div id="sheet-modal" class="fixed inset-0 z-50 hidden items-center justify-center p-4 bg-zen-darkBrown/60 backdrop-blur-xs overflow-y-auto">
+        <div class="bg-white rounded-2xl border border-zen-border shadow-xl w-full max-w-2xl overflow-hidden my-auto">
+            <!-- Header -->
+            <div class="bg-emerald-900 text-white px-6 py-4 flex items-center justify-between border-b-2 border-zen-gold">
+                <div class="flex items-center gap-2.5">
+                    <i data-lucide="sheet" class="w-5 h-5 text-emerald-300"></i>
+                    <h3 class="font-serif font-bold text-lg">Tự Động Lưu & Đồng Bộ Google Sheets</h3>
+                </div>
+                <button onclick="closeSheetSettingsModal()" class="p-1.5 rounded-lg text-emerald-200 hover:text-white hover:bg-white/10 transition cursor-pointer">
+                    <i data-lucide="x" class="w-5 h-5"></i>
+                </button>
+            </div>
+
+            <div class="p-6 space-y-5 max-h-[82vh] overflow-y-auto">
+                <!-- Bước 1: Nhập URL Web App -->
+                <div class="bg-emerald-50/70 border border-emerald-200 rounded-xl p-4 space-y-3">
+                    <div class="flex items-center justify-between">
+                        <label for="gsheet-url-input" class="text-sm font-bold text-emerald-950">
+                            Dán đường dẫn Google Apps Script Web App URL:
+                        </label>
+                        <span id="modal-connection-pill" class="text-xs px-2.5 py-0.5 rounded-full bg-stone-200 text-stone-700 font-medium">Chưa kết nối</span>
+                    </div>
+                    <input type="url" id="gsheet-url-input" placeholder="https://script.google.com/macros/s/.../exec" class="w-full px-3.5 py-2.5 rounded-xl bg-white border border-emerald-300 text-sm text-zen-darkBrown focus:outline-none focus:ring-2 focus:ring-emerald-500">
+                    <p class="text-xs text-emerald-800 leading-relaxed">
+                        Sau khi lưu URL này, mọi thao tác <strong>Thêm, Sửa, Xóa, Đánh dấu Đã trả</strong> sẽ tự động lưu ngầm lên Google Sheet ngay lập tức mà không cần thao tác thêm.
+                    </p>
+                    <div class="flex flex-wrap items-center gap-2.5 pt-1">
+                        <button type="button" onclick="saveSheetUrlAndSync()" class="px-4 py-2 rounded-xl bg-emerald-700 hover:bg-emerald-800 text-white text-sm font-semibold shadow-xs transition inline-flex items-center gap-1.5 cursor-pointer">
+                            <i data-lucide="check-circle-2" class="w-4 h-4"></i>
+                            <span>Lưu & Kết nối tự động</span>
+                        </button>
+                        <button type="button" onclick="forcePushToSheet()" class="px-3.5 py-2 rounded-xl bg-white hover:bg-emerald-100 text-emerald-800 border border-emerald-300 text-xs font-semibold transition inline-flex items-center gap-1.5 cursor-pointer">
+                            <i data-lucide="upload-cloud" class="w-4 h-4"></i>
+                            <span>Đẩy dữ liệu hiện tại lên Sheet</span>
+                        </button>
+                        <button type="button" onclick="disconnectGoogleSheet()" class="px-3 py-2 rounded-xl bg-rose-50 hover:bg-rose-100 text-rose-700 text-xs font-medium transition cursor-pointer ml-auto">
+                            Ngắt kết nối
+                        </button>
+                    </div>
+                </div>
+
+                <!-- Hướng dẫn 3 bước ngắn gọn -->
+                <div class="space-y-2.5">
+                    <h4 class="font-serif font-bold text-base text-zen-darkBrown flex items-center gap-2">
+                        <i data-lucide="sparkles" class="w-4 h-4 text-zen-gold"></i>
+                        <span>Hướng dẫn cài đặt 3 bước (Chỉ làm 1 lần duy nhất):</span>
+                    </h4>
+                    <ol class="text-xs sm:text-sm text-zen-brown space-y-2 list-decimal list-inside bg-zen-cream/80 p-4 rounded-xl border border-zen-border">
+                        <li>Mở file <strong>Google Sheet</strong> của đạo tràng &rarr; Trên thanh menu chọn <strong>Tiện ích mở rộng (Extensions)</strong> &rarr; <strong>Apps Script</strong>.</li>
+                        <li>Xóa hết mã cũ trong khung soạn thảo, nhấn nút <strong>"Sao chép mã Script"</strong> bên dưới rồi dán vào, sau đó nhấn biểu tượng <strong>Lưu (Ctrl+S)</strong>.</li>
+                        <li>Nhấn nút xanh <strong>Triển khai (Deploy)</strong> &rarr; <strong>Tùy chọn triển khai mới (New deployment)</strong> &rarr; Chọn loại <strong>Ứng dụng web (Web app)</strong> &rarr; Mục <em>Người có quyền truy cập (Who has access)</em> chọn <strong>Bất kỳ ai (Anyone)</strong> &rarr; Nhấn <strong>Triển khai</strong> và sao chép <strong>URL ứng dụng web</strong> dán vào ô phía trên.</li>
+                    </ol>
+                </div>
+
+                <!-- Khung mã Google Apps Script hoàn chỉnh (doGet & doPost) -->
+                <div class="space-y-2">
+                    <div class="flex items-center justify-between">
+                        <span class="text-xs font-semibold uppercase tracking-wider text-zen-muted">Mã Google Apps Script (Hỗ trợ đồng bộ 2 chiều)</span>
+                        <button type="button" onclick="copyAppsScriptCode()" class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-zen-brown hover:bg-zen-darkBrown text-amber-200 text-xs font-medium transition cursor-pointer">
+                            <i data-lucide="copy" class="w-3.5 h-3.5"></i>
+                            <span>Sao chép mã Script</span>
+                        </button>
+                    </div>
+                    <pre id="apps-script-code" class="bg-stone-900 text-emerald-300 p-3.5 rounded-xl text-xs overflow-x-auto font-mono leading-relaxed select-all">const SHEET_NAME = 'PhapKhiDaoTrang';
+
+function getOrCreateSheet() {
+  const ss = SpreadsheetApp.getActiveSpreadsheet();
+  let sheet = ss.getSheetByName(SHEET_NAME);
+  if (!sheet) {
+    sheet = ss.insertSheet(SHEET_NAME);
+  }
+  return sheet;
+}
+
+// 1. Tự động tải dữ liệu về Web App (Auto-load)
+function doGet(e) {
+  try {
+    const sheet = getOrCreateSheet();
+    const lastRow = sheet.getLastRow();
+    if (lastRow &lt;= 1) {
+      return ContentService.createTextOutput(JSON.stringify({ status: 'empty', items: [] }))
+        .setMimeType(ContentService.MimeType.JSON);
+    }
+    const rows = sheet.getRange(2, 1, lastRow - 1, 9).getValues();
+    const items = rows.filter(r =&gt; r[1]).map(r =&gt; ({
+      id: String(r[0] || ('pk-' + Math.random())),
+      name: String(r[1] || ''),
+      quantity: Number(r[2]) || 1,
+      person: String(r[3] || ''),
+      borrowDate: String(r[4] || ''),
+      returnDate: String(r[5] || ''),
+      borrowStatus: String(r[6] || 'Sẵn sàng tại kho'),
+      condition: String(r[7] || 'Tốt'),
+      notes: String(r[8] || '')
+    }));
+    return ContentService.createTextOutput(JSON.stringify({ status: 'success', items: items }))
+      .setMimeType(ContentService.MimeType.JSON);
+  } catch (err) {
+    return ContentService.createTextOutput(JSON.stringify({ status: 'error', message: err.toString() }))
+      .setMimeType(ContentService.MimeType.JSON);
+  }
+}
+
+// 2. Tự động lưu dữ liệu từ Web App lên Sheet (Auto-save qua text/plain chống lỗi CORS)
+function doPost(e) {
+  try {
+    const payload = JSON.parse(e.postData.contents);
+    const items = payload.items || [];
+    const sheet = getOrCreateSheet();
+    
+    sheet.clearContents();
+    const headers = ['Mã ID', 'Tên đồ dùng', 'Số lượng', 'Người phụ trách', 'Ngày mượn', 'Ngày trả', 'Trạng thái mượn/trả', 'Trạng thái tốt/hỏng', 'Ghi chú'];
+    sheet.getRange(1, 1, 1, headers.length).setValues([headers]).setFontWeight('bold');
+    
+    if (items.length &gt; 0) {
+      const rows = items.map(item =&gt; [
+        item.id || '',
+        item.name || '',
+        Number(item.quantity) || 1,
+        item.person || '',
+        item.borrowDate || '',
+        item.returnDate || '',
+        item.borrowStatus || '',
+        item.condition || '',
+        item.notes || ''
+      ]);
+      sheet.getRange(2, 1, rows.length, headers.length).setValues(rows);
+    }
+    
+    return ContentService.createTextOutput(JSON.stringify({ status: 'success', count: items.length }))
+      .setMimeType(ContentService.MimeType.JSON);
+  } catch (err) {
+    return ContentService.createTextOutput(JSON.stringify({ status: 'error', message: err.toString() }))
+      .setMimeType(ContentService.MimeType.JSON);
+  }
+}</pre>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        // =========================================================================
+        // 1. KHỞI TẠO DỮ LIỆU MẶC ĐỊNH, LOCALSTORAGE & CẤU HÌNH GOOGLE SHEETS
+        // =========================================================================
+        const STORAGE_KEY = 'dao_trang_phap_khi_v1';
+        const GSHEET_URL_KEY = 'dao_trang_gsheet_webapp_url';
+
+        // Dán URL Web App của Google Apps Script vào giữa dấu nháy đơn bên dưới nếu muốn dùng mặc định:
+        const DEFAULT_SCRIPT_URL = 'https://script.google.com/macros/s/AKfycbwMZEf6KDBiA_pWi5wKRWzzckGeBmRHfnIeqJKPXU5rSrtMRBqt2n7DfL0_sl33Da0p/exec';
+
+        // Hàm lấy ngày định dạng YYYY-MM-DD lệch theo số ngày so với hôm nay
+        function getRelativeDate(daysOffset = 0) {
+            const date = new Date();
+            date.setDate(date.getDate() + daysOffset);
+            return date.toISOString().split('T')[0];
+        }
+
+        // Danh sách 5 vật phẩm mặc định theo yêu cầu
+        const DEFAULT_ITEMS = [
+            {
+                id: 'pk-1',
+                name: 'Cờ dẫn đường',
+                quantity: 4,
+                person: 'Phật tử Thiện Tâm (Ban Hướng Dẫn)',
+                borrowDate: getRelativeDate(-2),
+                returnDate: '',
+                borrowStatus: 'Đang mượn',
+                condition: 'Tốt',
+                notes: 'Dùng dẫn đoàn hành hương đầu tháng, cán inox rút gọn.'
+            },
+            {
+                id: 'pk-2',
+                name: 'Biển xe',
+                quantity: 6,
+                person: 'Phật tử Minh Đức (Ban Hộ Tự)',
+                borrowDate: getRelativeDate(-2),
+                returnDate: '',
+                borrowStatus: 'Đang mượn',
+                condition: 'Cần bảo trì',
+                notes: 'Biển xe số 01 đến 06. Biển số 04 hơi trầy viền cần dán lại decal.'
+            },
+            {
+                id: 'pk-3',
+                name: 'Chuông',
+                quantity: 2,
+                person: 'Ban Nghi Lễ',
+                borrowDate: getRelativeDate(-10),
+                returnDate: getRelativeDate(-5),
+                borrowStatus: 'Đã trả',
+                condition: 'Tốt',
+                notes: 'Chuông gia trì đồng Huế kèm đế gấm và dùi bọc vải.'
+            },
+            {
+                id: 'pk-4',
+                name: 'Mõ',
+                quantity: 3,
+                person: 'Phật tử Diệu Âm (Ban Nghi Lễ)',
+                borrowDate: getRelativeDate(-15),
+                returnDate: getRelativeDate(-12),
+                borrowStatus: 'Sẵn sàng tại kho',
+                condition: 'Tốt',
+                notes: 'Mõ gỗ mít chạm khắc, bảo quản tại tủ pháp khí chánh điện.'
+            },
+            {
+                id: 'pk-5',
+                name: 'Khánh',
+                quantity: 1,
+                person: 'Ban Hành Đường',
+                borrowDate: getRelativeDate(-7),
+                returnDate: '',
+                borrowStatus: 'Đang mượn',
+                condition: 'Hỏng',
+                notes: 'Dây treo khánh bị sờn cũ, cần thay dây dù đỏ mới để đảm bảo an toàn.'
+            }
+        ];
+
+        let items = [];
+        let pendingConfirmCallback = null;
+        let autoSaveTimer = null;
+
+        function getSheetUrl() {
+            const savedUrl = (localStorage.getItem(GSHEET_URL_KEY) || '').trim();
+            return savedUrl || DEFAULT_SCRIPT_URL.trim();
+        }
+
+        function getCurrentTimeHHMM() {
+            const now = new Date();
+            return now.toLocaleTimeString('vi-VN', { hour: '2-digit', minute: '2-digit' });
+        }
+
+        // Cập nhật huy hiệu trạng thái đồng bộ trực tiếp trên Header
+        function updateSyncStatusBadge(state, customText = '') {
+            const dot = document.getElementById('sync-dot');
+            const textEl = document.getElementById('sync-status-text');
+            const refreshBtn = document.getElementById('btn-manual-refresh');
+            const modalPill = document.getElementById('modal-connection-pill');
+            const url = getSheetUrl();
+
+            if (!url || state === 'disconnected') {
+                dot.className = 'w-2 h-2 rounded-full bg-stone-400';
+                textEl.textContent = customText || 'Chưa kết nối Sheet (Nhấn để cài đặt)';
+                if (refreshBtn) refreshBtn.classList.add('hidden');
+                if (modalPill) {
+                    modalPill.className = 'text-xs px-2.5 py-0.5 rounded-full bg-stone-200 text-stone-700 font-medium';
+                    modalPill.textContent = 'Chưa kết nối';
+                }
+                return;
+            }
+
+            if (refreshBtn) refreshBtn.classList.remove('hidden');
+
+            if (state === 'syncing') {
+                dot.className = 'w-2 h-2 rounded-full bg-amber-400 animate-ping';
+                textEl.textContent = customText || 'Đang tự động lưu lên Google Sheet...';
+                if (modalPill) {
+                    modalPill.className = 'text-xs px-2.5 py-0.5 rounded-full bg-amber-100 text-amber-800 font-medium';
+                    modalPill.textContent = 'Đang đồng bộ...';
+                }
+            } else if (state === 'synced') {
+                dot.className = 'w-2 h-2 rounded-full bg-emerald-400';
+                textEl.textContent = customText || `Đã lưu tự động lên Google Sheet lúc ${getCurrentTimeHHMM()}`;
+                if (modalPill) {
+                    modalPill.className = 'text-xs px-2.5 py-0.5 rounded-full bg-emerald-100 text-emerald-800 font-semibold';
+                    modalPill.textContent = 'Đã kết nối tự động';
+                }
+            } else if (state === 'error') {
+                dot.className = 'w-2 h-2 rounded-full bg-rose-500';
+                textEl.textContent = customText || 'Lỗi đồng bộ - Đang lưu tạm trên máy';
+                if (modalPill) {
+                    modalPill.className = 'text-xs px-2.5 py-0.5 rounded-full bg-rose-100 text-rose-800 font-medium';
+                    modalPill.textContent = 'Lỗi kết nối';
+                }
+            }
+        }
+
+        // Tải dữ liệu từ localStorage khi khởi động
+        function loadData() {
+            try {
+                const saved = localStorage.getItem(STORAGE_KEY);
+                if (saved) {
+                    items = JSON.parse(saved);
+                } else {
+                    items = JSON.parse(JSON.stringify(DEFAULT_ITEMS));
+                    localStorage.setItem(STORAGE_KEY, JSON.stringify(items));
+                }
+            } catch (error) {
+                console.error('Lỗi khi đọc dữ liệu:', error);
+                items = JSON.parse(JSON.stringify(DEFAULT_ITEMS));
+            }
+        }
+
+        // Lưu dữ liệu vào localStorage VÀ tự động đẩy ngầm lên Google Sheet (Auto-save)
+        function saveData(triggerCloudSync = true) {
+            try {
+                localStorage.setItem(STORAGE_KEY, JSON.stringify(items));
+            } catch (error) {
+                console.error('Lỗi khi lưu dữ liệu cục bộ:', error);
+                showToast('Không thể lưu dữ liệu vào trình duyệt!', 'error');
+            }
+
+            if (triggerCloudSync && getSheetUrl()) {
+                clearTimeout(autoSaveTimer);
+                updateSyncStatusBadge('syncing', 'Đang tự động lưu...');
+                autoSaveTimer = setTimeout(() => {
+                    pushToGoogleSheet(false);
+                }, 400);
+            }
+        }
+
+        // Đẩy dữ liệu lên Google Sheet qua POST với text/plain (tránh preflight CORS)
+        async function pushToGoogleSheet(showNotification = false) {
+            const url = getSheetUrl();
+            if (!url) {
+                updateSyncStatusBadge('disconnected');
+                return;
+            }
+
+            updateSyncStatusBadge('syncing', 'Đang tự động lưu...');
+
+            try {
+                const response = await fetch(url, {
+                    method: 'POST',
+                    headers: {
+                        'Content-Type': 'text/plain;charset=utf-8'
+                    },
+                    body: JSON.stringify({
+                        action: 'syncAll',
+                        updatedAt: new Date().toISOString(),
+                        items: items
+                    })
+                });
+
+                const result = await response.json();
+                if (result && result.status === 'success') {
+                    updateSyncStatusBadge('synced', `Đã lưu tự động lên Google Sheet lúc ${getCurrentTimeHHMM()}`);
+                    if (showNotification) {
+                        showToast('Đã đồng bộ toàn bộ dữ liệu lên Google Sheet!', 'success');
+                    }
+                } else {
+                    throw new Error(result?.message || 'Phản hồi không hợp lệ từ Google Sheet');
+                }
+            } catch (error) {
+                console.error('Lỗi đồng bộ Google Sheet:', error);
+                updateSyncStatusBadge('error', 'Lỗi đồng bộ - Đang lưu tạm trên máy');
+                if (showNotification) {
+                    showToast('Lỗi kết nối Google Sheet. Dữ liệu đã được lưu an toàn trên máy.', 'error');
+                }
+            }
+        }
+
+        // Tự động tải dữ liệu mới nhất từ Google Sheet khi mở trang (Auto-load)
+        async function syncFromGoogleSheet(manualTrigger = false) {
+            const url = getSheetUrl();
+            if (!url) {
+                updateSyncStatusBadge('disconnected');
+                return;
+            }
+
+            updateSyncStatusBadge('syncing', 'Đang tải dữ liệu từ Google Sheet...');
+
+            try {
+                const fetchUrl = url + (url.includes('?') ? '&' : '?') + 't=' + Date.now();
+                const response = await fetch(fetchUrl);
+                const result = await response.json();
+
+                if (result && result.status === 'success' && Array.isArray(result.items)) {
+                    items = result.items;
+                    localStorage.setItem(STORAGE_KEY, JSON.stringify(items));
+                    updateDashboard();
+                    populatePersonFilterOptions();
+                    renderTable();
+                    updateSyncStatusBadge('synced', `Đã đồng bộ từ Google Sheet lúc ${getCurrentTimeHHMM()}`);
+                    if (manualTrigger) {
+                        showToast('Đã cập nhật dữ liệu mới nhất từ Google Sheet!', 'success');
+                    }
+                } else if (result && result.status === 'empty') {
+                    // Sheet mới chưa có dữ liệu -> tự động đẩy dữ liệu hiện có lên Sheet
+                    await pushToGoogleSheet(false);
+                } else {
+                    throw new Error(result?.message || 'Không đọc được dữ liệu từ Sheet');
+                }
+            } catch (error) {
+                console.error('Lỗi tải dữ liệu từ Google Sheet:', error);
+                updateSyncStatusBadge('error', 'Lỗi đồng bộ - Đang dùng bản lưu trên máy');
+                if (manualTrigger) {
+                    showToast('Không thể tải từ Google Sheet. Đang hiển thị dữ liệu lưu trên máy.', 'error');
+                }
+            }
+        }
+
+        // Các hàm điều khiển Modal cài đặt Google Sheet
+        function openSheetSettingsModal() {
+            const modal = document.getElementById('sheet-modal');
+            const input = document.getElementById('gsheet-url-input');
+            input.value = getSheetUrl();
+            updateSyncStatusBadge(getSheetUrl() ? 'synced' : 'disconnected');
+            modal.classList.remove('hidden');
+            modal.classList.add('flex');
+            lucide.createIcons();
+        }
+
+        function closeSheetSettingsModal() {
+            const modal = document.getElementById('sheet-modal');
+            modal.classList.add('hidden');
+            modal.classList.remove('flex');
+        }
+
+        async function saveSheetUrlAndSync() {
+            const url = document.getElementById('gsheet-url-input').value.trim();
+            if (!url || !url.startsWith('https://script.google.com/')) {
+                showToast('Vui lòng nhập đúng đường dẫn Web App của Google Apps Script!', 'error');
+                return;
+            }
+            localStorage.setItem(GSHEET_URL_KEY, url);
+            showToast('Đã lưu kết nối Google Sheet. Đang đồng bộ...', 'info');
+            await syncFromGoogleSheet(true);
+            closeSheetSettingsModal();
+        }
+
+        async function forcePushToSheet() {
+            const url = document.getElementById('gsheet-url-input').value.trim();
+            if (url && url.startsWith('https://script.google.com/')) {
+                localStorage.setItem(GSHEET_URL_KEY, url);
+            }
+            if (!getSheetUrl()) {
+                showToast('Vui lòng dán URL Web App trước khi đẩy dữ liệu!', 'error');
+                return;
+            }
+            await pushToGoogleSheet(true);
+        }
+
+        function disconnectGoogleSheet() {
+            localStorage.removeItem(GSHEET_URL_KEY);
+            document.getElementById('gsheet-url-input').value = '';
+            updateSyncStatusBadge('disconnected');
+            showToast('Đã ngắt kết nối Google Sheet. Dữ liệu vẫn lưu trên trình duyệt.', 'info');
+        }
+
+        function copyAppsScriptCode() {
+            const codeText = document.getElementById('apps-script-code').innerText;
+            const textarea = document.createElement('textarea');
+            textarea.value = codeText;
+            textarea.style.position = 'fixed';
+            textarea.style.opacity = '0';
+            document.body.appendChild(textarea);
+            textarea.select();
+            try {
+                document.execCommand('copy');
+                showToast('Đã sao chép mã Google Apps Script vào bộ nhớ tạm!', 'success');
+            } catch (err) {
+                showToast('Không thể sao chép tự động, vui lòng bôi đen và nhấn Ctrl+C.', 'error');
+            }
+            document.body.removeChild(textarea);
+        }
+
+        // =========================================================================
+        // 2. CẬP NHẬT THỐNG KÊ (DASHBOARD CARDS)
+        // =========================================================================
+        function updateDashboard() {
+            let totalQty = 0;
+            let borrowedQty = 0;
+            let borrowedCount = 0;
+            let readyQty = 0;
+            let readyCount = 0;
+            let damagedQty = 0;
+            let damagedCount = 0;
+
+            items.forEach(item => {
+                const qty = parseInt(item.quantity, 10) || 0;
+                totalQty += qty;
+
+                if (item.borrowStatus === 'Đang mượn') {
+                    borrowedQty += qty;
+                    borrowedCount++;
+                } else {
+                    // Đã trả hoặc Sẵn sàng tại kho
+                    readyQty += qty;
+                    readyCount++;
+                }
+
+                if (item.condition !== 'Tốt') {
+                    damagedQty += qty;
+                    damagedCount++;
+                }
+            });
+
+            document.getElementById('stat-total-qty').textContent = totalQty;
+            document.getElementById('stat-total-items').textContent = `(${items.length} đầu mục)`;
+
+            document.getElementById('stat-borrowed-qty').textContent = borrowedQty;
+            document.getElementById('stat-borrowed-count').textContent = `(${borrowedCount} mục)`;
+
+            document.getElementById('stat-ready-qty').textContent = readyQty;
+            document.getElementById('stat-ready-count').textContent = `(${readyCount} mục)`;
+
+            document.getElementById('stat-damaged-qty').textContent = damagedQty;
+            document.getElementById('stat-damaged-count').textContent = `(${damagedCount} mục)`;
+        }
+
+        // =========================================================================
+        // 3. HIỂN THỊ DỮ LIỆU (BẢNG DESKTOP & THẺ MOBILE)
+        // =========================================================================
+        function formatDateVN(dateStr) {
+            if (!dateStr) return '—';
+            const parts = dateStr.split('-');
+            if (parts.length !== 3) return dateStr;
+            return `${parts[2]}/${parts[1]}/${parts[0]}`;
+        }
+
+        function getBorrowBadgeHTML(status) {
+            if (status === 'Đang mượn') {
+                return `<span class="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-xs font-semibold bg-amber-100 text-amber-800 border border-amber-200">
+                    <span class="w-1.5 h-1.5 rounded-full bg-amber-600 animate-pulse"></span>
+                    Đang mượn
+                </span>`;
+            }
+            if (status === 'Đã trả') {
+                return `<span class="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-xs font-semibold bg-emerald-100 text-emerald-800 border border-emerald-200">
+                    <i data-lucide="check" class="w-3 h-3"></i>
+                    Đã trả
+                </span>`;
+            }
+            return `<span class="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-xs font-semibold bg-stone-100 text-stone-700 border border-stone-200">
+                <i data-lucide="archive" class="w-3 h-3"></i>
+                Sẵn sàng tại kho
+            </span>`;
+        }
+
+        function getConditionBadgeHTML(condition) {
+            if (condition === 'Tốt') {
+                return `<span class="inline-flex items-center gap-1 px-2.5 py-1 rounded-lg text-xs font-medium bg-emerald-50 text-emerald-700 border border-emerald-200/70">
+                    Tốt
+                </span>`;
+            }
+            if (condition === 'Cần bảo trì' || condition === 'Hư hỏng nhẹ') {
+                return `<span class="inline-flex items-center gap-1 px-2.5 py-1 rounded-lg text-xs font-medium bg-orange-50 text-orange-700 border border-orange-200">
+                    Cần bảo trì
+                </span>`;
+            }
+            return `<span class="inline-flex items-center gap-1 px-2.5 py-1 rounded-lg text-xs font-semibold bg-rose-50 text-rose-700 border border-rose-200">
+                <i data-lucide="alert-circle" class="w-3 h-3"></i>
+                Hỏng
+            </span>`;
+        }
+
+        // Tổng hợp danh sách Người phụ trách từ dữ liệu hiện tại nhưng giữ nguyên lựa chọn đang chọn
+        function populatePersonFilterOptions() {
+            const personSelect = document.getElementById('quick-filter-person');
+            if (!personSelect) return;
+
+            const currentSelection = personSelect.value || 'ALL';
+            const uniquePersons = Array.from(
+                new Set(
+                    items
+                        .map(item => (item.person || '').trim())
+                        .filter(Boolean)
+                )
+            ).sort((a, b) => a.localeCompare(b, 'vi'));
+
+            personSelect.innerHTML = '<option value="ALL">Tất cả người phụ trách</option>' +
+                uniquePersons.map(person => `<option value="${escapeHTML(person)}">${escapeHTML(person)}</option>`).join('');
+
+            if (currentSelection === 'ALL' || uniquePersons.includes(currentSelection)) {
+                personSelect.value = currentSelection;
+            } else {
+                personSelect.value = 'ALL';
+            }
+        }
+
+        // Cập nhật giao diện các nút lọc nhanh mượn / trả theo giá trị select hiện tại
+        function updateQuickBorrowButtons(borrowValue) {
+            document.querySelectorAll('.quick-borrow-btn').forEach(btn => {
+                const isActive = btn.getAttribute('data-quick-borrow') === borrowValue;
+                if (isActive) {
+                    btn.className = 'quick-borrow-btn px-3 py-1.5 rounded-xl text-xs font-semibold bg-zen-brown text-white shadow-xs transition cursor-pointer';
+                } else {
+                    btn.className = 'quick-borrow-btn px-3 py-1.5 rounded-xl text-xs font-semibold bg-zen-sand hover:bg-zen-border/70 text-zen-brown border border-zen-border transition cursor-pointer';
+                }
+            });
+        }
+
+        function setQuickBorrowFilter(status) {
+            const borrowSelect = document.getElementById('filter-borrow');
+            if (borrowSelect) {
+                borrowSelect.value = status;
+            }
+            updateQuickBorrowButtons(status);
+            renderTable();
+        }
+
+        function syncBorrowFilterFromSelect() {
+            const borrowValue = document.getElementById('filter-borrow').value;
+            updateQuickBorrowButtons(borrowValue);
+            renderTable();
+        }
+
+        function renderTable() {
+            populatePersonFilterOptions();
+
+            const searchQuery = document.getElementById('search-input').value.trim().toLowerCase();
+            const personFilter = document.getElementById('quick-filter-person').value;
+            const borrowFilter = document.getElementById('filter-borrow').value;
+            const conditionFilter = document.getElementById('filter-condition').value;
+
+            updateQuickBorrowButtons(borrowFilter);
+
+            const filteredItems = items.filter(item => {
+                const matchSearch =
+                    item.name.toLowerCase().includes(searchQuery) ||
+                    item.person.toLowerCase().includes(searchQuery) ||
+                    (item.notes && item.notes.toLowerCase().includes(searchQuery));
+
+                const matchPerson = personFilter === 'ALL' || (item.person || '').trim() === personFilter;
+                const matchBorrow = borrowFilter === 'ALL' || item.borrowStatus === borrowFilter;
+                const matchCondition = conditionFilter === 'ALL' || item.condition === conditionFilter;
+
+                return matchSearch && matchPerson && matchBorrow && matchCondition;
+            });
+
+            const tableBody = document.getElementById('table-body');
+            const mobileContainer = document.getElementById('mobile-cards-container');
+            const emptyState = document.getElementById('empty-state');
+            const resultCount = document.getElementById('result-count');
+
+            resultCount.textContent = `Hiển thị ${filteredItems.length} / ${items.length} mục`;
+
+            if (filteredItems.length === 0) {
+                tableBody.innerHTML = '';
+                mobileContainer.innerHTML = '';
+                emptyState.classList.remove('hidden');
+                lucide.createIcons();
+                return;
+            }
+
+            emptyState.classList.add('hidden');
+
+            // Render Desktop Table Rows
+            tableBody.innerHTML = filteredItems.map(item => `
+                <tr class="hover:bg-zen-goldLight/40 transition group">
+                    <td class="py-3.5 px-4 font-semibold text-zen-darkBrown">
+                        <div class="flex items-center gap-2.5">
+                            <span class="w-2 h-2 rounded-full bg-zen-gold shrink-0"></span>
+                            <span>${escapeHTML(item.name)}</span>
+                        </div>
+                    </td>
+                    <td class="py-3.5 px-3 text-center">
+                        <span class="inline-block min-w-[2rem] px-2 py-0.5 rounded-md bg-zen-sand font-bold text-zen-darkBrown">
+                            ${item.quantity}
+                        </span>
+                    </td>
+                    <td class="py-3.5 px-4 text-zen-brown font-medium">
+                        ${escapeHTML(item.person)}
+                    </td>
+                    <td class="py-3.5 px-4 text-xs text-zen-muted space-y-0.5 whitespace-nowrap">
+                        <div><span class="font-medium text-zen-brown">Mượn:</span> ${formatDateVN(item.borrowDate)}</div>
+                        <div><span class="font-medium text-zen-brown">Trả:</span> ${item.returnDate ? `<span class="text-emerald-700 font-medium">${formatDateVN(item.returnDate)}</span>` : '<span class="italic">Chưa trả</span>'}</div>
+                    </td>
+                    <td class="py-3.5 px-4 whitespace-nowrap">
+                        ${getBorrowBadgeHTML(item.borrowStatus)}
+                    </td>
+                    <td class="py-3.5 px-4 whitespace-nowrap">
+                        ${getConditionBadgeHTML(item.condition)}
+                    </td>
+                    <td class="py-3.5 px-4 text-xs text-zen-muted max-w-xs">
+                        <p class="line-clamp-2" title="${escapeHTML(item.notes || '')}">
+                            ${item.notes ? escapeHTML(item.notes) : '<span class="italic text-zen-muted/60">Không có ghi chú</span>'}
+                        </p>
+                    </td>
+                    <td class="py-3.5 px-4 text-right whitespace-nowrap">
+                        <div class="inline-flex items-center justify-end gap-1.5">
+                            ${item.borrowStatus === 'Đang mượn' ? `
+                                <button onclick="quickMarkReturned('${item.id}')" class="px-2.5 py-1.5 rounded-lg bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-medium shadow-xs transition inline-flex items-center gap-1 cursor-pointer" title="Đánh dấu đã trả hôm nay">
+                                    <i data-lucide="check-circle" class="w-3.5 h-3.5"></i>
+                                    <span>Đã trả</span>
+                                </button>
+                            ` : ''}
+                            <button onclick="openItemModal('${item.id}')" class="p-1.5 rounded-lg bg-zen-sand hover:bg-zen-border text-zen-brown transition cursor-pointer" title="Chỉnh sửa">
+                                <i data-lucide="pencil" class="w-4 h-4"></i>
+                            </button>
+                            <button onclick="openConfirmDeleteModal('${item.id}')" class="p-1.5 rounded-lg bg-rose-50 hover:bg-rose-100 text-rose-700 transition cursor-pointer" title="Xóa mục này">
+                                <i data-lucide="trash-2" class="w-4 h-4"></i>
+                            </button>
+                        </div>
+                    </td>
+                </tr>
+            `).join('');
+
+            // Render Mobile Cards
+            mobileContainer.innerHTML = filteredItems.map(item => `
+                <div class="p-4 space-y-3 hover:bg-zen-goldLight/30 transition">
+                    <div class="flex items-start justify-between gap-2">
+                        <div>
+                            <div class="flex items-center gap-2">
+                                <span class="font-serif font-bold text-base text-zen-darkBrown">${escapeHTML(item.name)}</span>
+                                <span class="px-2 py-0.5 rounded-md bg-zen-sand text-xs font-bold text-zen-darkBrown">SL: ${item.quantity}</span>
+                            </div>
+                            <p class="text-sm text-zen-brown font-medium mt-0.5 flex items-center gap-1.5">
+                                <i data-lucide="user" class="w-3.5 h-3.5 text-zen-muted"></i>
+                                ${escapeHTML(item.person)}
+                            </p>
+                        </div>
+                        <div class="flex flex-col items-end gap-1.5 shrink-0">
+                            ${getBorrowBadgeHTML(item.borrowStatus)}
+                            ${getConditionBadgeHTML(item.condition)}
+                        </div>
+                    </div>
+
+                    <div class="grid grid-cols-2 gap-2 text-xs bg-zen-cream/80 p-2.5 rounded-xl border border-zen-border/60">
+                        <div>
+                            <span class="text-zen-muted">Ngày mượn:</span>
+                            <span class="font-semibold text-zen-darkBrown block sm:inline">${formatDateVN(item.borrowDate)}</span>
+                        </div>
+                        <div>
+                            <span class="text-zen-muted">Ngày trả:</span>
+                            <span class="font-semibold ${item.returnDate ? 'text-emerald-700' : 'text-zen-muted italic'} block sm:inline">
+                                ${item.returnDate ? formatDateVN(item.returnDate) : 'Chưa trả'}
+                            </span>
+                        </div>
+                    </div>
+
+                    ${item.notes ? `
+                        <p class="text-xs text-zen-muted bg-zen-sand/40 px-3 py-2 rounded-lg border-l-2 border-zen-gold">
+                            ${escapeHTML(item.notes)}
+                        </p>
+                    ` : ''}
+
+                    <div class="pt-1 flex items-center justify-end gap-2">
+                        ${item.borrowStatus === 'Đang mượn' ? `
+                            <button onclick="quickMarkReturned('${item.id}')" class="flex-1 sm:flex-none justify-center px-3 py-2 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-semibold transition inline-flex items-center gap-1.5 cursor-pointer">
+                                <i data-lucide="check-circle" class="w-4 h-4"></i>
+                                <span>Đánh dấu Đã trả</span>
+                            </button>
+                        ` : ''}
+                        <button onclick="openItemModal('${item.id}')" class="px-3 py-2 rounded-xl bg-zen-sand hover:bg-zen-border text-zen-brown text-xs font-medium transition inline-flex items-center gap-1.5 cursor-pointer">
+                            <i data-lucide="pencil" class="w-3.5 h-3.5"></i>
+                            <span>Sửa</span>
+                        </button>
+                        <button onclick="openConfirmDeleteModal('${item.id}')" class="px-3 py-2 rounded-xl bg-rose-50 hover:bg-rose-100 text-rose-700 text-xs font-medium transition inline-flex items-center gap-1.5 cursor-pointer">
+                            <i data-lucide="trash-2" class="w-3.5 h-3.5"></i>
+                            <span>Xóa</span>
+                        </button>
+                    </div>
+                </div>
+            `).join('');
+
+            lucide.createIcons();
+        }
+
+        // =========================================================================
+        // 4. THÊM MỚI, CHỈNH SỬA & CẬP NHẬT NHANH
+        // =========================================================================
+        function openItemModal(id = null) {
+            const modal = document.getElementById('item-modal');
+            const form = document.getElementById('item-form');
+            const title = document.getElementById('modal-title');
+
+            form.reset();
+
+            if (id) {
+                const item = items.find(i => i.id === id);
+                if (!item) return;
+
+                title.textContent = 'Cập Nhật Thông Tin Pháp Khí';
+                document.getElementById('item-id').value = item.id;
+                document.getElementById('item-name').value = item.name;
+                document.getElementById('item-qty').value = item.quantity;
+                document.getElementById('item-person').value = item.person;
+                document.getElementById('item-borrow-date').value = item.borrowDate;
+                document.getElementById('item-return-date').value = item.returnDate || '';
+                document.getElementById('item-borrow-status').value = item.borrowStatus;
+                document.getElementById('item-condition').value = item.condition;
+                document.getElementById('item-notes').value = item.notes || '';
+            } else {
+                title.textContent = 'Thêm Pháp Khí / Ghi Nhận Mượn Đồ';
+                document.getElementById('item-id').value = '';
+                document.getElementById('item-qty').value = 1;
+                document.getElementById('item-borrow-date').value = getRelativeDate(0);
+                document.getElementById('item-borrow-status').value = 'Đang mượn';
+                document.getElementById('item-condition').value = 'Tốt';
+            }
+
+            modal.classList.remove('hidden');
+            modal.classList.add('flex');
+            lucide.createIcons();
+        }
+
+        function closeItemModal() {
+            const modal = document.getElementById('item-modal');
+            modal.classList.add('hidden');
+            modal.classList.remove('flex');
+        }
+
+        function setQuickName(name) {
+            document.getElementById('item-name').value = name;
+        }
+
+        // Tự động điền ngày trả hôm nay nếu người dùng đổi trạng thái sang "Đã trả" mà chưa có ngày trả
+        function handleStatusChange() {
+            const status = document.getElementById('item-borrow-status').value;
+            const returnDateInput = document.getElementById('item-return-date');
+            if (status === 'Đã trả' && !returnDateInput.value) {
+                returnDateInput.value = getRelativeDate(0);
+            }
+        }
+
+        function handleFormSubmit(event) {
+            event.preventDefault();
+
+            const id = document.getElementById('item-id').value;
+            const name = document.getElementById('item-name').value.trim();
+            const quantity = parseInt(document.getElementById('item-qty').value, 10) || 1;
+            const person = document.getElementById('item-person').value.trim();
+            const borrowDate = document.getElementById('item-borrow-date').value;
+            let returnDate = document.getElementById('item-return-date').value;
+            const borrowStatus = document.getElementById('item-borrow-status').value;
+            const condition = document.getElementById('item-condition').value;
+            const notes = document.getElementById('item-notes').value.trim();
+
+            if (borrowStatus === 'Đã trả' && !returnDate) {
+                returnDate = getRelativeDate(0);
+            }
+
+            if (id) {
+                // Cập nhật bản ghi
+                const index = items.findIndex(i => i.id === id);
+                if (index !== -1) {
+                    items[index] = {
+                        ...items[index],
+                        name,
+                        quantity,
+                        person,
+                        borrowDate,
+                        returnDate,
+                        borrowStatus,
+                        condition,
+                        notes
+                    };
+                    showToast(`Đã cập nhật "${name}" thành công.`, 'success');
+                }
+            } else {
+                // Thêm mới
+                const newItem = {
+                    id: 'pk-' + Date.now(),
+                    name,
+                    quantity,
+                    person,
+                    borrowDate,
+                    returnDate,
+                    borrowStatus,
+                    condition,
+                    notes
+                };
+                items.unshift(newItem);
+                showToast(`Đã thêm "${name}" vào sổ quản lý.`, 'success');
+            }
+
+            saveData();
+            updateDashboard();
+            populatePersonFilterOptions();
+            renderTable();
+            closeItemModal();
+        }
+
+        // Cập nhật nhanh trạng thái "Đã trả" chỉ với 1 nút bấm
+        function quickMarkReturned(id) {
+            const index = items.findIndex(i => i.id === id);
+            if (index === -1) return;
+
+            items[index].borrowStatus = 'Đã trả';
+            items[index].returnDate = getRelativeDate(0);
+
+            saveData();
+            updateDashboard();
+            populatePersonFilterOptions();
+            renderTable();
+            showToast(`Đã xác nhận trả "${items[index].name}" ngày hôm nay.`, 'success');
+        }
+
+        // =========================================================================
+        // 5. XÁC NHẬN XÓA & KHÔI PHỤC DỮ LIỆU MẪU
+        // =========================================================================
+        function openConfirmDeleteModal(id) {
+            const item = items.find(i => i.id === id);
+            if (!item) return;
+
+            document.getElementById('confirm-title').textContent = 'Xóa mục khỏi danh sách?';
+            document.getElementById('confirm-message').innerHTML = `Bạn có chắc chắn muốn xóa <strong>${escapeHTML(item.name)}</strong> (SL: ${item.quantity} - ${escapeHTML(item.person)})? Thao tác này không thể hoàn tác.`;
+
+            const btn = document.getElementById('confirm-action-btn');
+            btn.className = 'px-4 py-2 rounded-xl bg-rose-600 hover:bg-rose-700 text-white text-sm font-semibold shadow-sm transition cursor-pointer';
+            btn.textContent = 'Xóa vĩnh viễn';
+
+            pendingConfirmCallback = () => {
+                items = items.filter(i => i.id !== id);
+                saveData();
+                updateDashboard();
+                populatePersonFilterOptions();
+                renderTable();
+                showToast(`Đã xóa "${item.name}" khỏi danh sách.`, 'info');
+            };
+
+            const modal = document.getElementById('confirm-modal');
+            modal.classList.remove('hidden');
+            modal.classList.add('flex');
+        }
+
+        function openConfirmResetModal() {
+            document.getElementById('confirm-title').textContent = 'Khôi phục dữ liệu mẫu ban đầu?';
+            document.getElementById('confirm-message').textContent = 'Danh sách hiện tại sẽ được thay thế bằng 5 vật phẩm mặc định (Cờ dẫn đường, Biển xe, Chuông, Mõ, Khánh).';
+
+            const btn = document.getElementById('confirm-action-btn');
+            btn.className = 'px-4 py-2 rounded-xl bg-zen-gold hover:bg-amber-600 text-white text-sm font-semibold shadow-sm transition cursor-pointer';
+            btn.textContent = 'Khôi phục mẫu';
+
+            pendingConfirmCallback = () => {
+                items = JSON.parse(JSON.stringify(DEFAULT_ITEMS));
+                saveData();
+                resetFilters();
+                updateDashboard();
+                populatePersonFilterOptions();
+                renderTable();
+                showToast('Đã khôi phục dữ liệu mẫu của đạo tràng.', 'success');
+            };
+
+            const modal = document.getElementById('confirm-modal');
+            modal.classList.remove('hidden');
+            modal.classList.add('flex');
+        }
+
+        function closeConfirmModal() {
+            const modal = document.getElementById('confirm-modal');
+            modal.classList.add('hidden');
+            modal.classList.remove('flex');
+            pendingConfirmCallback = null;
+        }
+
+        document.getElementById('confirm-action-btn').addEventListener('click', () => {
+            if (typeof pendingConfirmCallback === 'function') {
+                pendingConfirmCallback();
+            }
+            closeConfirmModal();
+        });
+
+        function resetFilters() {
+            document.getElementById('search-input').value = '';
+            document.getElementById('quick-filter-person').value = 'ALL';
+            document.getElementById('filter-borrow').value = 'ALL';
+            document.getElementById('filter-condition').value = 'ALL';
+            updateQuickBorrowButtons('ALL');
+            renderTable();
+        }
+
+        // =========================================================================
+        // 6. XUẤT FILE CSV / EXCEL (HỖ TRỢ TIẾNG VIỆT CÓ DẤU UTF-8 BOM)
+        // =========================================================================
+        function exportToCSV() {
+            if (items.length === 0) {
+                showToast('Không có dữ liệu để xuất file!', 'error');
+                return;
+            }
+
+            const headers = [
+                'STT',
+                'Tên đồ dùng / Pháp khí',
+                'Số lượng',
+                'Người / Ban phụ trách',
+                'Ngày mượn',
+                'Ngày trả',
+                'Trạng thái mượn/trả',
+                'Tình trạng đồ dùng',
+                'Ghi chú'
+            ];
+
+            const rows = items.map((item, idx) => [
+                idx + 1,
+                `"${(item.name || '').replace(/"/g, '""')}"`,
+                item.quantity,
+                `"${(item.person || '').replace(/"/g, '""')}"`,
+                formatDateVN(item.borrowDate),
+                item.returnDate ? formatDateVN(item.returnDate) : 'Chưa trả',
+                `"${item.borrowStatus}"`,
+                `"${item.condition}"`,
+                `"${(item.notes || '').replace(/"/g, '""')}"`
+            ]);
+
+            // Thêm \uFEFF (UTF-8 BOM) để Excel mở tiếng Việt không bị lỗi font
+            const csvContent = '\uFEFF' + [
+                headers.join(','),
+                ...rows.map(r => r.join(','))
+            ].join('\n');
+
+            const blob = new Blob([csvContent], { type: 'text/csv;charset=utf-8;' });
+            const url = URL.createObjectURL(blob);
+            const link = document.createElement('a');
+            const today = getRelativeDate(0);
+
+            link.setAttribute('href', url);
+            link.setAttribute('download', `Quan_Ly_Phap_Khi_Dao_Trang_${today}.csv`);
+            document.body.appendChild(link);
+            link.click();
+            document.body.removeChild(link);
+            URL.revokeObjectURL(url);
+
+            showToast('Đã xuất file báo cáo Excel (CSV) thành công!', 'success');
+        }
+
+        // =========================================================================
+        // 6B. LƯU & ĐỒNG BỘ SANG GOOGLE SHEET (APPS SCRIPT & COPY TO SHEETS.NEW)
+        // =========================================================================
+        function openGoogleSheetModal() {
+            const modal = document.getElementById('gsheet-modal');
+            const urlInput = document.getElementById('gsheet-webhook-url');
+            const lastSyncLabel = document.getElementById('gsheet-last-sync');
+
+            try {
+                const savedUrl = localStorage.getItem(GSHEET_URL_KEY) || '';
+                const lastSync = localStorage.getItem(GSHEET_SYNC_TIME_KEY) || '';
+                urlInput.value = savedUrl;
+                lastSyncLabel.textContent = lastSync ? `Đồng bộ gần nhất: ${lastSync}` : '';
+            } catch (e) {
+                console.error(e);
+            }
+
+            modal.classList.remove('hidden');
+            modal.classList.add('flex');
+            lucide.createIcons();
+        }
+
+        function closeGoogleSheetModal() {
+            const modal = document.getElementById('gsheet-modal');
+            modal.classList.add('hidden');
+            modal.classList.remove('flex');
+        }
+
+        function saveGoogleSheetUrl() {
+            const url = document.getElementById('gsheet-webhook-url').value.trim();
+            try {
+                localStorage.setItem(GSHEET_URL_KEY, url);
+            } catch (e) {
+                console.error(e);
+            }
+        }
+
+        // Hàm tiện ích sao chép văn bản an toàn trong iFrame
+        function copyTextFallback(text) {
+            const textarea = document.createElement('textarea');
+            textarea.value = text;
+            textarea.style.position = 'fixed';
+            textarea.style.left = '-9999px';
+            document.body.appendChild(textarea);
+            textarea.select();
+            let ok = false;
+            try {
+                ok = document.execCommand('copy');
+            } catch (err) {
+                ok = false;
+            }
+            document.body.removeChild(textarea);
+            return ok;
+        }
+
+        function copyAppsScriptCode() {
+            const codeText = document.getElementById('apps-script-code').textContent;
+            if (copyTextFallback(codeText)) {
+                showToast('Đã sao chép mã Google Apps Script!', 'success');
+            } else {
+                showToast('Không thể tự động sao chép, vui lòng bôi đen và copy thủ công.', 'error');
+            }
+        }
+
+        // Cách 1: Gửi dữ liệu sang Google Sheet qua Google Apps Script Web App
+        async function syncToGoogleSheet() {
+            const webhookUrl = document.getElementById('gsheet-webhook-url').value.trim();
+            if (!webhookUrl) {
+                showToast('Vui lòng nhập URL Web App của Google Apps Script trước!', 'error');
+                document.getElementById('gsheet-webhook-url').focus();
+                return;
+            }
+
+            if (!webhookUrl.startsWith('https://script.google.com/')) {
+                showToast('URL chưa đúng định dạng Google Apps Script (https://script.google.com/...).', 'error');
+                return;
+            }
+
+            const btn = document.getElementById('btn-sync-gsheet');
+            const originalHTML = btn.innerHTML;
+            btn.disabled = true;
+            btn.innerHTML = `<i data-lucide="loader-2" class="w-4 h-4 animate-spin"></i><span>Đang đồng bộ...</span>`;
+            lucide.createIcons();
+
+            const nowStr = new Date().toLocaleString('vi-VN');
+            const rows = items.map((item, idx) => [
+                idx + 1,
+                item.name || '',
+                item.quantity || 0,
+                item.person || '',
+                formatDateVN(item.borrowDate),
+                item.returnDate ? formatDateVN(item.returnDate) : 'Chưa trả',
+                item.borrowStatus || '',
+                item.condition || '',
+                item.notes || '',
+                nowStr
+            ]);
+
+            try {
+                // Sử dụng mode: 'no-cors' với text/plain để tránh lỗi CORS preflight trên Google Apps Script
+                await fetch(webhookUrl, {
+                    method: 'POST',
+                    mode: 'no-cors',
+                    headers: {
+                        'Content-Type': 'text/plain;charset=utf-8'
+                    },
+                    body: JSON.stringify({ rows })
+                });
+
+                localStorage.setItem(GSHEET_SYNC_TIME_KEY, nowStr);
+                document.getElementById('gsheet-last-sync').textContent = `Đồng bộ gần nhất: ${nowStr}`;
+                showToast(`Đã gửi ${items.length} mục sang Google Sheet thành công!`, 'success');
+            } catch (error) {
+                console.error('Lỗi đồng bộ Google Sheet:', error);
+                showToast('Kết nối thất bại. Vui lòng kiểm tra lại URL Web App và quyền truy cập "Anyone".', 'error');
+            } finally {
+                btn.disabled = false;
+                btn.innerHTML = originalHTML;
+                lucide.createIcons();
+            }
+        }
+
+        // Cách 2: Sao chép định dạng bảng (TSV) và mở nhanh sheets.new
+        function copyAndOpenNewGoogleSheet() {
+            if (items.length === 0) {
+                showToast('Danh sách đang trống, không có dữ liệu để sao chép!', 'error');
+                return;
+            }
+
+            const headers = [
+                'STT',
+                'Tên đồ dùng / Pháp khí',
+                'Số lượng',
+                'Người / Ban phụ trách',
+                'Ngày mượn',
+                'Ngày trả',
+                'Trạng thái mượn/trả',
+                'Tình trạng đồ dùng',
+                'Ghi chú'
+            ];
+
+            const cleanCell = (val) => String(val ?? '').replace(/[\t\r\n]+/g, ' ').trim();
+
+            const tsvLines = [
+                headers.join('\t'),
+                ...items.map((item, idx) => [
+                    idx + 1,
+                    cleanCell(item.name),
+                    item.quantity,
+                    cleanCell(item.person),
+                    formatDateVN(item.borrowDate),
+                    item.returnDate ? formatDateVN(item.returnDate) : 'Chưa trả',
+                    cleanCell(item.borrowStatus),
+                    cleanCell(item.condition),
+                    cleanCell(item.notes)
+                ].join('\t'))
+            ].join('\n');
+
+            copyTextFallback(tsvLines);
+            showToast('Đã sao chép bảng dữ liệu! Hãy nhấn Ctrl+V (hoặc Cmd+V) vào ô A1 trên Google Sheet.', 'success');
+            window.open('https://sheets.new', '_blank', 'noopener,noreferrer');
+        }
+
+        // =========================================================================
+        // 7. TIỆN ÍCH BẢO MẬT XSS & THÔNG BÁO TOAST
+        // =========================================================================
+        function escapeHTML(str) {
+            if (!str) return '';
+            return String(str)
+                .replace(/&/g, '&amp;')
+                .replace(/</g, '&lt;')
+                .replace(/>/g, '&gt;')
+                .replace(/"/g, '&quot;')
+                .replace(/'/g, '&#039;');
+        }
+
+        function showToast(message, type = 'success') {
+            const container = document.getElementById('toast-container');
+            const toast = document.createElement('div');
+
+            const bgClass = type === 'error'
+                ? 'bg-rose-800 border-rose-600 text-white'
+                : type === 'info'
+                    ? 'bg-zen-brown border-zen-gold text-amber-50'
+                    : 'bg-emerald-800 border-emerald-600 text-white';
+
+            const iconName = type === 'error' ? 'alert-circle' : 'check-circle-2';
+
+            toast.className = `pointer-events-auto flex items-center gap-2.5 px-4 py-3 rounded-xl border shadow-lg text-sm font-medium transition-all duration-300 transform translate-y-2 opacity-0 ${bgClass}`;
+            toast.innerHTML = `
+                <i data-lucide="${iconName}" class="w-4 h-4 shrink-0"></i>
+                <span>${escapeHTML(message)}</span>
+            `;
+
+            container.appendChild(toast);
+            lucide.createIcons();
+
+            requestAnimationFrame(() => {
+                toast.classList.remove('translate-y-2', 'opacity-0');
+            });
+
+            setTimeout(() => {
+                toast.classList.add('opacity-0', 'translate-y-2');
+                setTimeout(() => toast.remove(), 300);
+            }, 3200);
+        }
+
+        // Đóng modal khi nhấn phím Escape
+        document.addEventListener('keydown', (e) => {
+            if (e.key === 'Escape') {
+                closeItemModal();
+                closeConfirmModal();
+                closeSheetSettingsModal();
+            }
+        });
+
+        // Khởi chạy ứng dụng khi tải trang xong & tự động đồng bộ từ Google Sheet nếu đã kết nối
+        window.addEventListener('DOMContentLoaded', () => {
+            loadData();
+            updateDashboard();
+            populatePersonFilterOptions();
+            renderTable();
+            lucide.createIcons();
+
+            if (getSheetUrl()) {
+                syncFromGoogleSheet(false);
+            } else {
+                updateSyncStatusBadge('disconnected');
+            }
+        });
+    </script>
+</body>
+</html>
