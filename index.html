@@ -3,7 +3,7 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Quản Lý Pháp Khí & Đồ Dùng Đạo Tràng</title>
+    <title>Quản Lý Đồ Dùng Đạo Tràng</title>
     <!-- Tải Tailwind CSS -->
     <script src="https://cdn.tailwindcss.com"></script>
     <!-- Tải Font Inter & Noto Serif cho nét trang nhã, thanh tịnh -->
@@ -77,21 +77,21 @@
 
                 <!-- Các nút hành động chính trên Header -->
                 <div class="flex flex-wrap items-center gap-2.5">
-                    <button onclick="openSheetSettingsModal()" class="inline-flex items-center gap-2 px-3.5 py-2.5 rounded-xl bg-emerald-800/90 hover:bg-emerald-700 text-white border border-emerald-500/40 text-sm font-medium shadow-xs transition cursor-pointer">
+                    <!--button onclick="openSheetSettingsModal()" class="inline-flex items-center gap-2 px-3.5 py-2.5 rounded-xl bg-emerald-800/90 hover:bg-emerald-700 text-white border border-emerald-500/40 text-sm font-medium shadow-xs transition cursor-pointer">
                         <i data-lucide="cloud-cog" class="w-4 h-4 text-emerald-200"></i>
                         <span>Cài đặt Google Sheet</span>
-                    </button>
+                    </button-->
                     <button onclick="exportToCSV()" class="inline-flex items-center gap-2 px-3.5 py-2.5 rounded-xl bg-zen-darkBrown/70 hover:bg-zen-darkBrown text-amber-100 border border-amber-500/30 text-sm font-medium transition cursor-pointer">
                         <i data-lucide="file-spreadsheet" class="w-4 h-4 text-amber-400"></i>
                         <span>Xuất CSV</span>
                     </button>
-                    <button onclick="openConfirmResetModal()" class="inline-flex items-center gap-2 px-3.5 py-2.5 rounded-xl bg-zen-darkBrown/70 hover:bg-zen-darkBrown text-amber-100 border border-amber-500/30 text-sm font-medium transition cursor-pointer" title="Khôi phục danh sách mẫu ban đầu">
+                    <!--button onclick="openConfirmResetModal()" class="inline-flex items-center gap-2 px-3.5 py-2.5 rounded-xl bg-zen-darkBrown/70 hover:bg-zen-darkBrown text-amber-100 border border-amber-500/30 text-sm font-medium transition cursor-pointer" title="Khôi phục danh sách mẫu ban đầu">
                         <i data-lucide="rotate-ccw" class="w-4 h-4 text-amber-400"></i>
                         <span class="hidden sm:inline">Dữ liệu mẫu</span>
-                    </button>
+                </button-->
                     <button onclick="openItemModal()" class="inline-flex items-center gap-2 px-4 py-2.5 rounded-xl bg-zen-gold hover:bg-amber-600 text-white font-semibold text-sm shadow-sm transition cursor-pointer">
                         <i data-lucide="plus-circle" class="w-4 h-4"></i>
-                        <span>Thêm Pháp Khí / Mượn Đồ</span>
+                        <span>Thêm/Mượn Đồ</span>
                     </button>
                 </div>
             </div>
@@ -106,7 +106,7 @@
             <!-- Card 1: Tổng số lượng -->
             <div class="bg-white rounded-2xl p-5 border border-zen-border shadow-sm flex items-center justify-between">
                 <div>
-                    <p class="text-sm font-medium text-zen-muted">Tổng Pháp Khí / Đồ Dùng</p>
+                    <p class="text-sm font-medium text-zen-muted">Tổng</p>
                     <div class="mt-1 flex items-baseline gap-2">
                         <span id="stat-total-qty" class="text-2xl sm:text-3xl font-bold text-zen-darkBrown font-serif">0</span>
                         <span id="stat-total-items" class="text-xs text-zen-muted">(0 đầu mục)</span>
@@ -120,7 +120,7 @@
             <!-- Card 2: Đang mượn -->
             <div class="bg-white rounded-2xl p-5 border border-zen-border shadow-sm flex items-center justify-between">
                 <div>
-                    <p class="text-sm font-medium text-zen-muted">Đang Mượn Sử Dụng</p>
+                    <p class="text-sm font-medium text-zen-muted">Đang Mượn</p>
                     <div class="mt-1 flex items-baseline gap-2">
                         <span id="stat-borrowed-qty" class="text-2xl sm:text-3xl font-bold text-amber-700 font-serif">0</span>
                         <span id="stat-borrowed-count" class="text-xs text-amber-700/80">(0 lượt)</span>
@@ -134,7 +134,7 @@
             <!-- Card 3: Đã trả / Sẵn sàng -->
             <div class="bg-white rounded-2xl p-5 border border-zen-border shadow-sm flex items-center justify-between">
                 <div>
-                    <p class="text-sm font-medium text-zen-muted">Sẵn Sàng / Đã Trả</p>
+                    <p class="text-sm font-medium text-zen-muted">Đã Trả</p>
                     <div class="mt-1 flex items-baseline gap-2">
                         <span id="stat-ready-qty" class="text-2xl sm:text-3xl font-bold text-emerald-700 font-serif">0</span>
                         <span id="stat-ready-count" class="text-xs text-emerald-700/80">(0 mục)</span>
@@ -148,7 +148,7 @@
             <!-- Card 4: Hỏng / Cần sửa chữa -->
             <div class="bg-white rounded-2xl p-5 border border-zen-border shadow-sm flex items-center justify-between">
                 <div>
-                    <p class="text-sm font-medium text-zen-muted">Cần Kiểm Tra / Tu Sửa</p>
+                    <p class="text-sm font-medium text-zen-muted">Cần Sửa Chữa</p>
                     <div class="mt-1 flex items-baseline gap-2">
                         <span id="stat-damaged-qty" class="text-2xl sm:text-3xl font-bold text-rose-700 font-serif">0</span>
                         <span id="stat-damaged-count" class="text-xs text-rose-700/80">(0 mục)</span>
@@ -452,7 +452,7 @@
             <div class="bg-emerald-900 text-white px-6 py-4 flex items-center justify-between border-b-2 border-zen-gold">
                 <div class="flex items-center gap-2.5">
                     <i data-lucide="sheet" class="w-5 h-5 text-emerald-300"></i>
-                    <h3 class="font-serif font-bold text-lg">Tự Động Lưu & Đồng Bộ Google Sheets</h3>
+                    <h3 class="font-serif font-bold text-lg">Tự Động Lưu & Đồng Bộ</h3>
                 </div>
                 <button onclick="closeSheetSettingsModal()" class="p-1.5 rounded-lg text-emerald-200 hover:text-white hover:bg-white/10 transition cursor-pointer">
                     <i data-lucide="x" class="w-5 h-5"></i>
@@ -470,7 +470,7 @@
                     </div>
                     <input type="url" id="gsheet-url-input" placeholder="https://script.google.com/macros/s/.../exec" class="w-full px-3.5 py-2.5 rounded-xl bg-white border border-emerald-300 text-sm text-zen-darkBrown focus:outline-none focus:ring-2 focus:ring-emerald-500">
                     <p class="text-xs text-emerald-800 leading-relaxed">
-                        Sau khi lưu URL này, mọi thao tác <strong>Thêm, Sửa, Xóa, Đánh dấu Đã trả</strong> sẽ tự động lưu ngầm lên Google Sheet ngay lập tức mà không cần thao tác thêm.
+                        Sau khi lưu URL này, mọi thao tác <strong>Thêm, Sửa, Xóa, Đánh dấu Đã trả</strong> sẽ tự động lưu.
                     </p>
                     <div class="flex flex-wrap items-center gap-2.5 pt-1">
                         <button type="button" onclick="saveSheetUrlAndSync()" class="px-4 py-2 rounded-xl bg-emerald-700 hover:bg-emerald-800 text-white text-sm font-semibold shadow-xs transition inline-flex items-center gap-1.5 cursor-pointer">
@@ -595,7 +595,7 @@ function doPost(e) {
         const GSHEET_URL_KEY = 'dao_trang_gsheet_webapp_url';
 
         // Dán URL Web App của Google Apps Script vào giữa dấu nháy đơn bên dưới nếu muốn dùng mặc định:
-        const DEFAULT_SCRIPT_URL = 'https://script.google.com/macros/s/AKfycbxX8CvTSBt1sc9JxRN2EBCBjxN5I5f2WW2BkcQ7yiq9ldTrT_BIn0-TehMJToal--Nt/exec';
+        const DEFAULT_SCRIPT_URL = 'https://script.google.com/macros/s/AKfycbySXtAi8F8lSRASB4hrH8ZhtVNr5wjBqQa0VFkEOMJ1gSVTI0SFgPYBVtAQyS9uALg/exec';
 
         // Hàm lấy ngày định dạng YYYY-MM-DD lệch theo số ngày so với hôm nay
         function getRelativeDate(daysOffset = 0) {
@@ -700,14 +700,14 @@ function doPost(e) {
 
             if (state === 'syncing') {
                 dot.className = 'w-2 h-2 rounded-full bg-amber-400 animate-ping';
-                textEl.textContent = customText || 'Đang tự động lưu lên Google Sheet...';
+                textEl.textContent = customText || 'Đang tự động lưu...';
                 if (modalPill) {
                     modalPill.className = 'text-xs px-2.5 py-0.5 rounded-full bg-amber-100 text-amber-800 font-medium';
                     modalPill.textContent = 'Đang đồng bộ...';
                 }
             } else if (state === 'synced') {
                 dot.className = 'w-2 h-2 rounded-full bg-emerald-400';
-                textEl.textContent = customText || `Đã lưu tự động lên Google Sheet lúc ${getCurrentTimeHHMM()}`;
+                textEl.textContent = customText || `Đã lưu tự động lúc ${getCurrentTimeHHMM()}`;
                 if (modalPill) {
                     modalPill.className = 'text-xs px-2.5 py-0.5 rounded-full bg-emerald-100 text-emerald-800 font-semibold';
                     modalPill.textContent = 'Đã kết nối tự động';
@@ -949,10 +949,39 @@ function doPost(e) {
         // =========================================================================
         // 3. HIỂN THỊ DỮ LIỆU (BẢNG DESKTOP & THẺ MOBILE)
         // =========================================================================
+        function normalizeDateISO(value) {
+          if (!value) return '';
+          const raw = String(value).trim();
+        
+          // Nếu đã là dạng YYYY-MM-DD
+          const isoMatch = raw.match(/^(\d{4})-(\d{2})-(\d{2})/);
+          if (isoMatch) return `${isoMatch[1]}-${isoMatch[2]}-${isoMatch[3]}`;
+        
+          // Nếu là dạng DD/MM/YYYY
+          const vnMatch = raw.match(/^(\d{1,2})\/(\d{1,2})\/(\d{4})$/);
+          if (vnMatch) {
+            const dd = vnMatch[1].padStart(2, '0');
+            const mm = vnMatch[2].padStart(2, '0');
+            return `${vnMatch[3]}-${mm}-${dd}`;
+          }
+        
+          // Nếu là chuỗi dài như "Sat Nov 21 2026 00:00:00 GMT+0700..."
+          const parsed = new Date(raw);
+          if (!Number.isNaN(parsed.getTime())) {
+            const yyyy = parsed.getFullYear();
+            const mm = String(parsed.getMonth() + 1).padStart(2, '0');
+            const dd = String(parsed.getDate()).padStart(2, '0');
+            return `${yyyy}-${mm}-${dd}`;
+          }
+        
+          return '';
+        }
+        
         function formatDateVN(dateStr) {
-            if (!dateStr) return '—';
-            const parts = dateStr.split('-');
-            if (parts.length !== 3) return dateStr;
+            const iso = normalizeDateISO(dateStr);
+            if (!iso) return '—';
+            const parts = iso.split('-');
+            if (parts.length !== 3) return iso;
             return `${parts[2]}/${parts[1]}/${parts[0]}`;
         }
 
@@ -1354,6 +1383,7 @@ function doPost(e) {
         }
 
         function openConfirmResetModal() {
+            return;
             document.getElementById('confirm-title').textContent = 'Khôi phục dữ liệu mẫu ban đầu?';
             document.getElementById('confirm-message').textContent = 'Danh sách hiện tại sẽ được thay thế bằng 5 vật phẩm mặc định (Cờ dẫn đường, Biển xe, Chuông, Mõ, Khánh).';
 
